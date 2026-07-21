@@ -179,6 +179,7 @@ location = "https://example.invalid/bad"
     bar.layer = "overlay";
     bar.thickness = 44;
     bar.backgroundOpacity = 0.85f;
+    bar.blurRegion = BarBlurRegion::Capsules;
     bar.border = colorSpecFromConfigString("#123456");
     bar.borderWidth = 2.0f;
     bar.radius = 18;
@@ -241,6 +242,7 @@ location = "https://example.invalid/bad"
     ovr.layer = "top";
     ovr.thickness = 50;
     ovr.backgroundOpacity = 0.7f;
+    ovr.blurRegion = BarBlurRegion::Bar;
     ovr.border = colorSpecFromConfigString("#a1a2a3");
     ovr.borderWidth = 3.0f;
     ovr.radius = 22;
@@ -638,6 +640,7 @@ int main() {
 [default]
 auto_hide = true
 background_opacity = 0.85000002384185791
+blur_region = "capsules"
 border = "#123456"
 border_width = 2.0
 capsule = true
@@ -689,6 +692,7 @@ widget_spacing = 8
     [default.monitor.DP-1]
     auto_hide = false
     background_opacity = 0.69999998807907104
+    blur_region = "bar"
     border = "#A1A2A3"
     border_width = 3.0
     capsule = false

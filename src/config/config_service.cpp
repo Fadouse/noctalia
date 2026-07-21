@@ -980,6 +980,8 @@ BarConfig ConfigService::resolveForOutput(const BarConfig& base, const WaylandOu
       resolved.thickness = *ovr.thickness;
     if (ovr.backgroundOpacity)
       resolved.backgroundOpacity = *ovr.backgroundOpacity;
+    if (ovr.blurRegion)
+      resolved.blurRegion = *ovr.blurRegion;
     if (ovr.border)
       resolved.border = *ovr.border;
     if (ovr.borderWidth)

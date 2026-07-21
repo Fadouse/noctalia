@@ -2743,12 +2743,99 @@ void Bar::applyBarCompositorBlur(BarInstance& instance) const {
   if (instance.surface == nullptr) {
     return;
   }
+
+  const auto publishRegion = [&instance](std::vector<InputRect> rects) {
+    const bool unchanged = rects.size() == instance.publishedBlurRegion.size()
+        && std::ranges::equal(rects, instance.publishedBlurRegion, [](const InputRect& a, const InputRect& b) {
+                             return a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
+                           });
+    if (unchanged) {
+      return;
+    }
+    if (rects.empty()) {
+      instance.surface->clearBlurRegion();
+    } else {
+      instance.surface->setBlurRegion(rects);
+    }
+    instance.publishedBlurRegion = std::move(rects);
+  };
+
   if (!barContentVisuallyShown(instance)) {
-    instance.surface->clearBlurRegion();
+    publishRegion({});
+    return;
+  }
+
+  if (instance.barConfig.blurRegion == BarBlurRegion::Capsules) {
+    std::vector<InputRect> blurStrips;
+    const auto appendRuns = [&instance, &blurStrips](const std::vector<BarCapsuleRun>& runs) {
+      for (const auto& run : runs) {
+        if (run.bg == nullptr || !run.bg->visible() || run.bg->width() <= 0.0f || run.bg->height() <= 0.0f) {
+          continue;
+        }
+
+        bool hierarchyVisible = true;
+        for (const Node* node = run.bg; node != nullptr; node = node->parent()) {
+          if (!node->visible()) {
+            hierarchyVisible = false;
+            break;
+          }
+        }
+        if (!hierarchyVisible) {
+          continue;
+        }
+
+        float absX = 0.0f;
+        float absY = 0.0f;
+        Node::absolutePosition(run.bg, absX, absY);
+        const int px = static_cast<int>(std::lround(absX));
+        const int py = static_cast<int>(std::lround(absY));
+        const int pw = static_cast<int>(std::lround(run.bg->width()));
+        const int ph = static_cast<int>(std::lround(run.bg->height()));
+        const auto& radii = run.bg->style().radius;
+        auto strips = Surface::tessellateRoundedRect(px, py, pw, ph, radii.tl, radii.tr, radii.br, radii.bl);
+
+        // Capsule shells live below clipped bar slots. Mirror every axis-aligned
+        // ancestor clip so the compositor effect cannot leak beyond scene ink.
+        int clipLeft = 0;
+        int clipTop = 0;
+        int clipRight = static_cast<int>(instance.surface->width());
+        int clipBottom = static_cast<int>(instance.surface->height());
+        for (const Node* node = run.bg->parent(); node != nullptr; node = node->parent()) {
+          if (!node->clipChildren()) {
+            continue;
+          }
+          float clipX = 0.0f;
+          float clipY = 0.0f;
+          Node::absolutePosition(node, clipX, clipY);
+          clipLeft = std::max(clipLeft, static_cast<int>(std::lround(clipX)));
+          clipTop = std::max(clipTop, static_cast<int>(std::lround(clipY)));
+          clipRight = std::min(clipRight, static_cast<int>(std::lround(clipX + node->width())));
+          clipBottom = std::min(clipBottom, static_cast<int>(std::lround(clipY + node->height())));
+        }
+        if (clipRight <= clipLeft || clipBottom <= clipTop) {
+          continue;
+        }
+
+        for (const auto& strip : strips) {
+          const int left = std::max(strip.x, clipLeft);
+          const int top = std::max(strip.y, clipTop);
+          const int right = std::min(strip.x + strip.width, clipRight);
+          const int bottom = std::min(strip.y + strip.height, clipBottom);
+          if (right > left && bottom > top) {
+            blurStrips.push_back({left, top, right - left, bottom - top});
+          }
+        }
+      }
+    };
+    appendRuns(instance.startCapsuleRuns);
+    appendRuns(instance.centerCapsuleRuns);
+    appendRuns(instance.endCapsuleRuns);
+    publishRegion(std::move(blurStrips));
     return;
   }
 
   if (instance.bg == nullptr) {
+    publishRegion({});
     return;
   }
   float absX = 0.0f;
@@ -2770,7 +2857,7 @@ void Bar::applyBarCompositorBlur(BarInstance& instance) const {
       px + insetL, py + insetT, pw - insetL - insetR, ph - insetT - insetB, concave.corners, concave.logicalInset,
       concave.radii
   );
-  instance.surface->setBlurRegion(blurStrips);
+  publishRegion(std::move(blurStrips));
 }
 
 void Bar::startHideFadeOut(BarInstance& instance) {
@@ -3036,6 +3123,7 @@ void Bar::updateWidgets(BarInstance& instance) {
   updateSection(instance.centerWidgets);
   updateSection(instance.endWidgets);
   layoutBarSections(instance, *renderer, barAreaW, barAreaH, padding, isVertical);
+  applyBarCompositorBlur(instance);
 }
 
 void Bar::prepareFrame(BarInstance& instance, bool needsUpdate, bool needsLayout) {
@@ -3078,6 +3166,7 @@ void Bar::prepareFrame(BarInstance& instance, bool needsUpdate, bool needsLayout
     }
     layoutBarSections(instance, *m_renderContext, barAreaW, barAreaH, padding, isVertical);
   }
+  applyBarCompositorBlur(instance);
 }
 
 bool Bar::onPointerEvent(const PointerEvent& event) {

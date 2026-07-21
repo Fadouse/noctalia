@@ -184,6 +184,9 @@ namespace {
     if (ovr.backgroundOpacity) {
       resolved.backgroundOpacity = *ovr.backgroundOpacity;
     }
+    if (ovr.blurRegion) {
+      resolved.blurRegion = *ovr.blurRegion;
+    }
     if (ovr.border) {
       resolved.border = *ovr.border;
     }

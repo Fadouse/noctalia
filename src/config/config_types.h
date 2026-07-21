@@ -45,6 +45,11 @@ inline constexpr std::string_view kCapsuleGroupTokenPrefix = "group:";
 [[nodiscard]] std::string capsuleGroupTokenId(std::string_view laneEntry);
 [[nodiscard]] std::string makeCapsuleGroupToken(std::string_view groupId);
 
+enum class BarBlurRegion : std::uint8_t {
+  Bar = 0,
+  Capsules = 1,
+};
+
 struct BarDeadZoneOverride {
   std::optional<std::string> command;
   std::optional<std::string> rightCommand;
@@ -66,6 +71,7 @@ struct BarMonitorOverride {
   std::optional<std::string> layer; // top | overlay
   std::optional<std::int32_t> thickness;
   std::optional<float> backgroundOpacity;
+  std::optional<BarBlurRegion> blurRegion;
   std::optional<ColorSpec> border;
   std::optional<float> borderWidth;
   std::optional<std::int32_t> radius;
@@ -132,6 +138,8 @@ struct BarConfig {
   std::string layer = "top"; // top | overlay — attached panels use the same layer
   std::int32_t thickness = Style::barThicknessDefault;
   float backgroundOpacity = 1.0f;
+  // Selects which bar-owned visual backgrounds contribute compositor blur geometry.
+  BarBlurRegion blurRegion = BarBlurRegion::Bar;
   // Inside outline for the bar background; attached panels inherit the resolved values.
   ColorSpec border = colorSpecFromRole(ColorRole::Outline);
   float borderWidth = 0.0f;
@@ -517,6 +525,11 @@ template <typename T, std::size_t N> constexpr std::string_view enumToKey(const 
   }
   return {};
 }
+
+constexpr EnumOption<BarBlurRegion> kBarBlurRegions[] = {
+    {BarBlurRegion::Bar, "bar", "settings.options.bar.blur-region.bar"},
+    {BarBlurRegion::Capsules, "capsules", "settings.options.bar.blur-region.capsules"},
+};
 
 enum class DockEdge : std::uint8_t {
   Top = 0,

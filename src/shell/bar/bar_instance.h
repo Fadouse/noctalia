@@ -56,6 +56,9 @@ struct BarInstance {
   float lastPointerSx = 0.0f;
   float lastPointerSy = 0.0f;
   std::size_t attachedPopupCount = 0;
+  // Last compositor blur region submitted for this surface. Capsule geometry can be
+  // revisited on every widget layout, so cache it to avoid identical Wayland requests.
+  std::vector<InputRect> publishedBlurRegion;
 
   // Bar background, shadow, and layout sections (start/center/end along main axis)
   Box* bg = nullptr;

@@ -1213,6 +1213,10 @@
           "off": "Off",
           "on": "On",
           "smart": "Smart"
+        },
+        "blur-region": {
+          "bar": "Bar",
+          "capsules": "Capsules"
         }
       },
       "clipboard": {
@@ -1563,6 +1567,10 @@
         },
         "background-opacity": {
           "description": "Background opacity of the bar"
+        },
+        "blur-region": {
+          "description": "Choose whether compositor blur follows the bar background or each visible widget capsule; opacity and background drawing remain unchanged",
+          "label": "Compositor Blur Region"
         },
         "border": {
           "description": "Color role for the bar outline; fixed hex colors are also supported",
